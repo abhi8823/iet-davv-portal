@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased min-h-screen font-sans;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+/* Print styling for IET DAVV ID Cards & Portals */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm auto;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* Completely remove screen navigation, headers, footers, buttons and tables from print flow */
+  header,
+  footer,
+  nav,
+  aside,
+  .no-print,
+  button,
+  input,
+  select {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Reset fixed modal overlay so it doesn't clip or position off-screen */
+  .fixed.inset-0 {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    height: auto !important;
+  }
+
+  /* ID Card printable card */
+  .printable-id-card,
+  .printable-card {
+    display: block !important;
+    visibility: visible !important;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    margin: 15mm auto 0 auto !important;
+    width: 360px !important;
+    max-width: 360px !important;
+    background: #ffffff !important;
+    border: 2px solid #0f172a !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .printable-id-card *,
+  .printable-card * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .printable-id-card .no-print,
+  .printable-card .no-print {
+    display: none !important;
+  }
+}
+
