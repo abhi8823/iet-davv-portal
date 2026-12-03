@@ -46,8 +46,10 @@ function syncApiPlugin() {
 
         if (pathname === '/api/registered-students') {
           if (req.method === 'GET') {
+            const initialized = fs.existsSync(registeredStudentsFile)
             const list = readJsonFile(registeredStudentsFile, [])
             res.setHeader('Content-Type', 'application/json')
+            res.setHeader('X-Store-Initialized', initialized ? 'true' : 'false')
             res.end(JSON.stringify(list))
             return
           }

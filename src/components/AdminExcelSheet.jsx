@@ -7,11 +7,9 @@ import {
   Trash2,
   CreditCard,
   PlusCircle,
-  FileSpreadsheet,
   Upload,
   Database,
   CheckCircle,
-  AlertCircle,
   FileText,
   UserPlus,
   X,
@@ -27,12 +25,13 @@ import {
   loadOfficialStudentsData,
 } from "../utils/collegeDB";
 
+const DEFAULT_AVATAR_SVG =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23F1F5F9'/%3E%3Ccircle cx='50' cy='38' r='20' fill='%2394A3B8'/%3E%3Cpath d='M50 64 C30 64 16 78 16 94 C26 100 38 100 50 100 C62 100 74 100 84 94 C84 78 70 64 50 64 Z' fill='%2394A3B8'/%3E%3C/svg%3E";
+
 export function AdminExcelSheet({
   students,
-  onEditStudent,
   onDeleteStudent,
   onViewCard,
-  onAddNew,
   onUpdateStudent,
 }) {
   const [adminSubTab, setAdminSubTab] = useState("REGISTERED"); // "REGISTERED" | "MASTER_DB"
@@ -121,7 +120,7 @@ export function AdminExcelSheet({
     };
 
     if (onUpdateStudent) {
-      onUpdateStudent(updated);
+      onUpdateStudent(updated, editingStudent.rollNo);
     }
 
     setEditingStudent(null);
@@ -142,10 +141,9 @@ export function AdminExcelSheet({
     fatherName: "",
     bloodGroup: "O+",
     phone: "",
-    password: "123",
+    password: "123456",
     validTill: "30-JUN-2030",
-    avatar:
-      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23F1F5F9'/%3E%3Ccircle cx='50' cy='38' r='20' fill='%2394A3B8'/%3E%3Cpath d='M50 64 C30 64 16 78 16 94 C26 100 38 100 50 100 C62 100 74 100 84 94 C84 78 70 64 50 64 Z' fill='%2394A3B8'/%3E%3C/svg%3E",
+    avatar: DEFAULT_AVATAR_SVG,
   });
 
   const handleCardPhotoUpload = (e) => {
@@ -164,11 +162,22 @@ export function AdminExcelSheet({
     if (!newCardRecord.name || !newCardRecord.rollNo) return;
 
     const formattedRoll = newCardRecord.rollNo.toUpperCase().trim();
+    const alreadyExists = students.some((s) => s.rollNo.toUpperCase() === formattedRoll);
+    if (
+      alreadyExists &&
+      !window.confirm(
+        `An ID Card for Roll No "${formattedRoll}" already exists. Update this student's card?`
+      )
+    ) {
+      return;
+    }
+
     const newStudent = {
       ...newCardRecord,
       rollNo: formattedRoll,
       id: formattedRoll,
       password: newCardRecord.password || "123456",
+      avatar: newCardRecord.avatar || DEFAULT_AVATAR_SVG,
       qrData: `IET-DAVV:STUDENT:${formattedRoll}:${newCardRecord.name}:${newCardRecord.branch}:${newCardRecord.batch}:${newCardRecord.bloodGroup}`,
     };
 
@@ -203,10 +212,9 @@ export function AdminExcelSheet({
       fatherName: "",
       bloodGroup: "O+",
       phone: "",
-      password: "123",
+      password: "123456",
       validTill: "30-JUN-2030",
-      avatar:
-        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23F1F5F9'/%3E%3Ccircle cx='50' cy='38' r='20' fill='%2394A3B8'/%3E%3Cpath d='M50 64 C30 64 16 78 16 94 C26 100 38 100 50 100 C62 100 74 100 84 94 C84 78 70 64 50 64 Z' fill='%2394A3B8'/%3E%3C/svg%3E",
+      avatar: DEFAULT_AVATAR_SVG,
     });
     setExportNotice(`Student ID Card for "${newStudent.name}" (${newStudent.rollNo}) issued successfully!`);
     setTimeout(() => setExportNotice(null), 4000);
@@ -484,6 +492,7 @@ export function AdminExcelSheet({
     const matchesSearch =
       s.name.toLowerCase().includes(query) ||
       s.rollNo.toLowerCase().includes(query) ||
+      (s.appNo && s.appNo.toString().toLowerCase().includes(query)) ||
       (s.phone && s.phone.includes(query)) ||
       (s.fatherName && s.fatherName.toLowerCase().includes(query));
 
@@ -497,6 +506,7 @@ export function AdminExcelSheet({
     const matchesSearch =
       s.name.toLowerCase().includes(query) ||
       s.rollNo.toLowerCase().includes(query) ||
+      (s.appNo && s.appNo.toString().toLowerCase().includes(query)) ||
       (s.fatherName && s.fatherName.toLowerCase().includes(query));
 
     const matchesBranch = selectedBranch === "ALL" || s.branch === selectedBranch;
@@ -682,7 +692,7 @@ export function AdminExcelSheet({
               (s) => !s.branch.includes("Computer") && !s.branch.includes("Information")
             ).length}
           </div>
-          <p className="text-[10px] text-slate-400 mt-0.5">EC, ME, CE, EI</p>
+          <p className="text-[10px] text-slate-400 mt-0.5">CSBS, EC, ME, CE, EI, EEE, IPE</p>
         </div>
       </div>
 
@@ -693,7 +703,7 @@ export function AdminExcelSheet({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search by Roll No, Name..."
+              placeholder="Search by Roll No, JEE App No, Name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 focus:ring-2 focus:ring-emerald-500"
@@ -705,13 +715,16 @@ export function AdminExcelSheet({
             onChange={(e) => setSelectedBranch(e.target.value)}
             className="w-full sm:w-auto px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-medium text-slate-700"
           >
-            <option value="ALL">All Departments</option>
-            <option value="Computer Engineering">Computer Engineering</option>
-            <option value="Information Technology">Information Technology</option>
-            <option value="Electronics & Telecommunication">Electronics & Telecommunication</option>
-            <option value="Mechanical Engineering">Mechanical Engineering</option>
-            <option value="Civil Engineering">Civil Engineering</option>
-            <option value="Electronics & Instrumentation">Electronics & Instrumentation</option>
+            <option value="ALL">All Departments (9 Branches)</option>
+            <option value="Computer Engineering">Computer Engineering (CSE)</option>
+            <option value="CSBS">CS &amp; Business Systems (CSBS)</option>
+            <option value="Information Technology">Information Technology (IT)</option>
+            <option value="Electronics & Telecommunication">Electronics &amp; Telecommunication (ETC)</option>
+            <option value="Electronics & Instrumentation">Electronics &amp; Instrumentation (EI)</option>
+            <option value="Mechanical Engineering">Mechanical Engineering (ME)</option>
+            <option value="Civil Engineering">Civil Engineering (CE)</option>
+            <option value="Electrical & Electronics Engineering">Electrical &amp; Electronics (EEE)</option>
+            <option value="Industrial Production Engineering">Industrial Production (IPE)</option>
           </select>
         </div>
 
@@ -1209,8 +1222,8 @@ export function AdminExcelSheet({
 
       {/* ADMIN EDIT STUDENT PROFILE MODAL */}
       {editingStudent && editFormData && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-8 animate-fade-in">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex justify-center items-start p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-auto animate-fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2.5">
                 <div className="p-2.5 bg-blue-100 text-blue-900 rounded-2xl">
@@ -1391,8 +1404,13 @@ export function AdminExcelSheet({
                     />
                     <input
                       type="text"
-                      value={editFormData.avatar}
-                      onChange={(e) => setEditFormData({ ...editFormData, avatar: e.target.value })}
+                      value={editFormData.avatar?.startsWith("data:image/svg") ? "" : editFormData.avatar}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          avatar: e.target.value || DEFAULT_AVATAR_SVG,
+                        })
+                      }
                       placeholder="Or enter image URL"
                       className="w-full px-2 py-1 text-[11px] border border-slate-200 rounded-lg"
                     />
@@ -1425,8 +1443,8 @@ export function AdminExcelSheet({
 
       {/* ADMIN DIRECT ADD STUDENT CARD (SINGLE ENTRY) MODAL */}
       {showAddCardModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-8 animate-fade-in">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex justify-center items-start p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-auto animate-fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2.5">
                 <div className="p-2.5 bg-emerald-100 text-emerald-900 rounded-2xl">

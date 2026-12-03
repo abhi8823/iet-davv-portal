@@ -1,12 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
-  CreditCard,
   Lock,
   LogOut,
   User,
-  UserPlus,
   ShieldCheck,
-  FileSpreadsheet,
   CheckCircle2,
   X,
 } from "lucide-react";
@@ -58,14 +55,18 @@ export default function App() {
     // Fetch latest shared data from server
     const fetchServerStudents = () => {
       fetch("/api/registered-students")
-        .then((res) => res.json())
-        .then((serverList) => {
+        .then((res) => {
+          if (!res.ok) throw new Error("Sync endpoint unavailable");
+          const initialized = res.headers.get("X-Store-Initialized") === "true";
+          return res.json().then((serverList) => ({ initialized, serverList }));
+        })
+        .then(({ initialized, serverList }) => {
           if (Array.isArray(serverList)) {
-            if (serverList.length > 0) {
+            if (initialized || serverList.length > 0) {
               setSavedStudents(serverList);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(serverList));
             } else if (localList.length > 0) {
-              // Seed server if server is empty but laptop has local records
+              // Seed server only when server file has not been initialized yet
               fetch("/api/registered-students", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -125,20 +126,30 @@ export default function App() {
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
-  // Student Profile Update
-  const handleUpdateStudentProfile = (updatedStudent) => {
-    const exists = savedStudents.some((s) => s.rollNo === updatedStudent.rollNo);
+  // Student Profile Update (supports Roll No edit without duplicating)
+  const handleUpdateStudentProfile = (updatedStudent, previousRollNo = null) => {
+    const matchRoll = (previousRollNo || updatedStudent.rollNo || "").toUpperCase();
+    const newRoll = (updatedStudent.rollNo || "").toUpperCase();
+    const exists = savedStudents.some((s) => s.rollNo.toUpperCase() === matchRoll);
     let updatedList;
     if (exists) {
+      updatedList = savedStudents
+        .filter((s) => matchRoll === newRoll || s.rollNo.toUpperCase() !== newRoll)
+        .map((s) => (s.rollNo.toUpperCase() === matchRoll ? updatedStudent : s));
+    } else if (savedStudents.some((s) => s.rollNo.toUpperCase() === newRoll)) {
       updatedList = savedStudents.map((s) =>
-        s.rollNo === updatedStudent.rollNo ? updatedStudent : s
+        s.rollNo.toUpperCase() === newRoll ? updatedStudent : s
       );
     } else {
       updatedList = [updatedStudent, ...savedStudents];
     }
     syncStudents(updatedList);
 
-    if (currentUser && currentUser.role === "student" && currentUser.data.rollNo === updatedStudent.rollNo) {
+    if (
+      currentUser &&
+      currentUser.role === "student" &&
+      currentUser.data.rollNo.toUpperCase() === matchRoll
+    ) {
       const updatedUser = { role: "student", data: updatedStudent };
       setSession(updatedUser);
     }

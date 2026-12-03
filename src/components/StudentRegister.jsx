@@ -429,8 +429,15 @@ export function StudentRegister({ onRegisterSuccess, onSwitchToLogin, existingSt
               <input
                 type="text"
                 name="avatar"
-                value={formData.avatar}
-                onChange={handleInputChange}
+                value={formData.avatar?.startsWith("data:image/svg") ? "" : formData.avatar}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    avatar:
+                      e.target.value ||
+                      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23F1F5F9'/%3E%3Ccircle cx='50' cy='38' r='20' fill='%2394A3B8'/%3E%3Cpath d='M50 64 C30 64 16 78 16 94 C26 100 38 100 50 100 C62 100 74 100 84 94 C84 78 70 64 50 64 Z' fill='%2394A3B8'/%3E%3C/svg%3E",
+                  }))
+                }
                 placeholder="Or paste photo URL here"
                 className="w-full px-2.5 py-1 text-[11px] border border-slate-200 rounded-lg bg-white"
               />

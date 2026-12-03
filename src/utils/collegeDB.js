@@ -18,6 +18,8 @@ export const BRANCH_CODE_MAP = {
   L: "Electrical & Electronics Engineering",
   P: "Industrial Production Engineering",
   CS: "Computer Engineering",
+  CSE: "Computer Engineering",
+  CSBS: "CSBS",
   IT: "Information Technology",
   EC: "Electronics & Telecommunication",
   ETC: "Electronics & Telecommunication",
@@ -172,10 +174,15 @@ export function importMasterCSV(csvText) {
       const name = nameIdx >= 0 && row[nameIdx] ? row[nameIdx] : "Student";
 
       let branch = "Computer Engineering";
+      const codeFromRoll = rollNo.match(/^\d{2}([A-Z]{1,3})\d/);
+      const codeFromUnivRoll = rollNo.match(/^0801([A-Z]{2,4})\d/);
       if (branchIdx >= 0 && row[branchIdx]) {
-        branch = row[branchIdx];
-      } else if (rollNo.startsWith("26") && BRANCH_CODE_MAP[rollNo[2]]) {
-        branch = BRANCH_CODE_MAP[rollNo[2]];
+        const rawBranch = row[branchIdx].trim();
+        branch = BRANCH_CODE_MAP[rawBranch.toUpperCase()] || rawBranch;
+      } else if (codeFromRoll && BRANCH_CODE_MAP[codeFromRoll[1]]) {
+        branch = BRANCH_CODE_MAP[codeFromRoll[1]];
+      } else if (codeFromUnivRoll && BRANCH_CODE_MAP[codeFromUnivRoll[1]]) {
+        branch = BRANCH_CODE_MAP[codeFromUnivRoll[1]];
       }
 
       const batch =
@@ -344,8 +351,9 @@ export function parseStudentsFromRawText(rawText) {
       if (genericRoll) {
         const rollNo = genericRoll[1].toUpperCase();
         let branch = "Computer Engineering";
-        if (rollNo.startsWith("26") && BRANCH_CODE_MAP[rollNo[2]]) {
-          branch = BRANCH_CODE_MAP[rollNo[2]];
+        const codeMatch = rollNo.match(/^(?:0801|\d{2})([A-Z]{1,4})\d/);
+        if (codeMatch && BRANCH_CODE_MAP[codeMatch[1]]) {
+          branch = BRANCH_CODE_MAP[codeMatch[1]];
         }
 
         const cleaned = line
